@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storage Viewer</title>
+<style>
+:root {
+  --bg: #f5f5f7; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #e3e3e8;
+  --track: #e8e8ed; --accent: #0a66d8; --hover: #f0f4fb;
+  --c-apps: #5b6cf0; --c-video: #e8505b; --c-pics: #f5a524; --c-music: #c44fd8;
+  --c-docs: #2f9e6e; --c-arch: #8a6d3b; --c-code: #1aa3b8; --c-sys: #7c8593; --c-other: #b7bcc5;
+  --c-games: #d9663b; --c-ai: #3a7bd5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161618; --panel: #1f1f22; --text: #f2f2f5; --muted: #9a9aa2; --line: #2e2e33;
+    --track: #303036; --accent: #5aa2ff; --hover: #26303d;
+    --c-sys: #8d95a3; --c-other: #5c616b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 20px; }
+h1 { font-size: 24px; font-weight: 600; margin: 0; }
+.sub { color: var(--muted); font-size: 13px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.drive { margin-bottom: 18px; }
+.drive:last-child { margin-bottom: 0; }
+.drive-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.drive-head b { font-size: 15px; }
+.bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--track); }
+.bar span { display: block; height: 100%; min-width: 0; }
+.bar span + span { border-left: 1px solid var(--panel); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend b { color: var(--text); font-weight: 500; }
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+.tabs button { border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 7px 14px; border-radius: 8px; font: inherit; cursor: pointer; }
+.tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+input[type=search], select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+input[type=search] { flex: 1; min-width: 180px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 13.5px; }
+.crumbs a { color: var(--accent); cursor: pointer; text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs .sep { color: var(--muted); }
+.folder-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+@media (max-width: 860px) { .folder-grid { grid-template-columns: 1fr; } }
+.treemap { position: relative; width: 100%; height: 460px; border-radius: 8px; overflow: hidden; background: var(--track); }
+.tm { position: absolute; overflow: hidden; border: 1px solid var(--panel); padding: 5px 6px; color: #fff; font-size: 12px; line-height: 1.25; cursor: default; }
+.tm.drill { cursor: pointer; }
+.tm.drill:hover { filter: brightness(1.12); }
+.tm small { display: block; opacity: .85; }
+.list { max-height: 460px; overflow: auto; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 7px 8px; border-radius: 6px; }
+.row.drill { cursor: pointer; }
+.row:hover { background: var(--hover); }
+.row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .sz { font-variant-numeric: tabular-nums; color: var(--muted); }
+.mini { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--track); }
+.mini span { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; font-size: 12.5px; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl { overflow-x: auto; }
+.path { color: var(--muted); font-size: 12.5px; word-break: break-all; }
+.badge { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.copy { border: none; background: none; color: var(--accent); cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
+.note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+.empty { padding: 40px; text-align: center; color: var(--muted); }
+code { background: var(--track); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Storage</h1>
+    <span class="sub" id="meta"></span>
+  </header>
+  <div id="app"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script>
+const D = window.STORAGE_DATA;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function fmt(b) {
+  if (!b) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
+  const v = b / Math.pow(1024, i);
+  return (v >= 100 || i === 0 ? v.toFixed(0) : v.toFixed(1)) + ' ' + u[i];
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1400); }
+function copy(text) { navigator.clipboard.writeText(text).then(() => toast('Path copied'), () => toast(text)); }
+
+// File-type categories, like the macOS storage bar.
+const CATS = [
+  ['Apps & system', 'apps', 'exe dll sys msi msix msixbundle appx appxbundle ocx mui cat drv efi winmd node asar'],
+  ['Games', 'games', 'pak archive xsub rpkg minizip texpack bank ff bk2 wad chd ress wem lodpack assets resource ressource bundle forge sbp ucas utoc vpk gcf acf bsa ba2 esm esp big rpf sav'],
+  ['AI models', 'ai', 'safetensors gguf ckpt pt pth onnx'],
+  ['Videos', 'video', 'mp4 mkv avi mov wmv flv webm m4v mpg mpeg ts m2ts 3gp vob lrf'],
+  ['Pictures', 'pics', 'jpg jpeg png gif bmp tif tiff webp heic heif raw cr2 cr3 nef arw dng psd svg ico'],
+  ['Music & audio', 'music', 'mp3 wav flac aac m4a ogg wma opus aiff mid'],
+  ['Documents', 'docs', 'pdf doc docx xls xlsx ppt pptx txt rtf odt ods odp md csv epub one pst ost'],
+  ['Archives & disk images', 'arch', 'zip rar 7z tar gz tgz bz2 xz zst iso img vhd vhdx vmdk wim esd cab'],
+  ['Code & dev', 'code', 'js mjs ts tsx jsx py pyc java class jar cs cpp c h hpp go rs rb php json xml yml yaml pdb lib obj o a so dylib map wasm'],
+];
+const EXT_CAT = {};
+CATS.forEach(([, key, exts]) => exts.split(' ').forEach(e => EXT_CAT['.' + e] = key));
+const CAT_NAME = Object.fromEntries(CATS.map(([n, k]) => [k, n]));
+CAT_NAME.other = 'Other';
+const catOf = path => { const m = /\.[^.\\]+$/.exec(path); return (m && EXT_CAT[m[0].toLowerCase()]) || 'other'; };
+
+const TM_COLORS = ['#5b6cf0', '#2f9e6e', '#e8505b', '#f5a524', '#1aa3b8', '#c44fd8', '#8a6d3b', '#3a7bd5', '#d9663b', '#6b8e23', '#b8457a', '#4a8f9e'];
+
+function squarify(items, x, y, w, h) {
+  const out = [];
+  const total = items.reduce((a, b) => a + b.v, 0);
+  if (!total || w <= 0 || h <= 0) return out;
+  const scale = (w * h) / total;
+  const rest = items.map(i => ({ ...i, a: i.v * scale }));
+  const worst = (row, s) => {
+    const sum = row.reduce((a, b) => a + b.a, 0);
+    let mx = 0, mn = Infinity;
+    for (const r of row) { mx = Math.max(mx, r.a); mn = Math.min(mn, r.a); }
+    return Math.max((s * s * mx) / (sum * sum), (sum * sum) / (s * s * mn));
+  };
+  while (rest.length) {
+    const short = Math.min(w, h);
+    let row = [], best = Infinity;
+    while (rest.length) {
+      const r = worst([...row, rest[0]], short);
+      if (r > best) break;
+      row.push(rest.shift()); best = r;
+    }
+    const sum = row.reduce((a, b) => a + b.a, 0);
+    if (w >= h) {
+      const cw = sum / h; let cy = y;
+      for (const it of row) { const ch = it.a / cw; out.push({ ...it, x, y: cy, w: cw, h: ch }); cy += ch; }
+      x += cw; w -= cw;
+    } else {
+      const rh = sum / w; let cx = x;
+      for (const it of row) { const iw = it.a / rh; out.push({ ...it, x: cx, y, w: iw, h: rh }); cx += iw; }
+      y += rh; h -= rh;
+    }
+  }
+  return out;
+}
+
+// ---------- state ----------
+let tab = 'folders';
+let treeIdx = 0;
+let trail = [];          // nodes from root to current folder
+let appSort = { k: 's', dir: -1 }, appQ = '';
+let bigQ = '', bigCat = '';
+
+function render() {
+  if (!D) {
+    $('#app').innerHTML = `<div class="panel empty">No scan data yet. Double-click <code>StorageViewer.cmd</code> in this folder to scan your drives.</div>`;
+    return;
+  }
+  const m = D.meta;
+  $('#meta').textContent = `${m.computer} · scanned ${new Date(m.scannedAt).toLocaleString()} · took ${m.seconds}s` +
+    (m.denied ? ` · ${m.denied.toLocaleString()} folders skipped (no permission)` : '') +
+    ' · run StorageViewer.cmd again to rescan';
+  $('#app').innerHTML = `
+    <div class="panel">${drivesHtml()}</div>
+    <div class="tabs">
+      ${[['folders', 'Folders'], ['apps', 'Apps'], ['big', 'Large files'], ['types', 'File types']].map(([k, n]) =>
+        `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}
+    </div>
+    <div class="panel" id="body"></div>`;
+  $('#app').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+  ({ folders: renderFolders, apps: renderApps, big: renderBig, types: renderTypes })[tab]();
+}
+
+// ---------- drives ----------
+function catTotals() {
+  const t = {};
+  for (const x of D.ext) { const k = EXT_CAT[x.e] || 'other'; t[k] = (t[k] || 0) + x.s; }
+  return t;
+}
+function drivesHtml() {
+  const cats = catTotals();
+  const scannedTotal = D.trees.reduce((a, t) => a + t.s, 0);
+  const order = [...CATS.map(c => c[1]), 'other'];
+  let html = D.drives.map(d => {
+    const used = d.size - d.free;
+    const pct = used / d.size * 100;
+    return `<div class="drive">
+      <div class="drive-head"><b>${esc(d.id)} ${esc(d.label || 'Local Disk')}</b>
+        <span class="sub">${fmt(used)} used of ${fmt(d.size)} · ${fmt(d.free)} free</span></div>
+      <div class="bar" title="${pct.toFixed(1)}% used"><span style="width:${pct}%;background:var(--accent)"></span></div>
+    </div>`;
+  }).join('');
+  html += `<div class="drive" style="margin-top:22px">
+    <div class="drive-head"><b>What's using space</b><span class="sub">${fmt(scannedTotal)} in scanned folders</span></div>
+    <div class="bar">${order.filter(k => cats[k]).map(k =>
+      `<span title="${CAT_NAME[k]}: ${fmt(cats[k])}" style="width:${cats[k] / scannedTotal * 100}%;background:var(--c-${k})"></span>`).join('')}</div>
+    <div class="legend">${order.filter(k => cats[k]).sort((a, b) => cats[b] - cats[a]).map(k =>
+      `<span><i style="background:var(--c-${k})"></i>${CAT_NAME[k]} <b>${fmt(cats[k])}</b></span>`).join('')}</div>
+  </div>`;
+  return html;
+}
+
+// ---------- folders ----------
+function pathOf(nodes) {
+  return nodes.map((n, i) => i === 0 ? n.n.replace(/\\$/, '') : n.n).join('\\') + (nodes.length === 1 ? '\\' : '');
+}
+function renderFolders() {
+  if (!trail.length || trail[0] !== D.trees[treeIdx]) trail = [D.trees[treeIdx]];
+  const cur = trail[trail.length - 1];
+  const kids = (cur.c || []).filter(c => c.s > 0);
+  const filesHere = cur.s - (cur.c || []).reduce((a, c) => a + c.s, 0);
+  const items = kids.map((c, i) => ({ v: c.s, node: c, label: c.n, color: TM_COLORS[i % TM_COLORS.length] }));
+  if (filesHere > 0 && (cur.c || cur.f)) items.push({ v: filesHere, label: 'Files in this folder', color: '#7c8593' });
+  items.sort((a, b) => b.v - a.v);
+
+  const body = $('#body');
+  body.innerHTML = `
+    <div class="tools">
+      ${D.trees.length > 1 ? `<select id="drv">${D.trees.map((t, i) => `<option value="${i}" ${i === treeIdx ? 'selected' : ''}>${esc(t.n)}</option>`).join('')}</select>` : ''}
+      <div class="crumbs">${trail.map((n, i) => (i ? '<span class="sep">›</span>' : '') +
+        (i < trail.length - 1 ? `<a data-up="${i}">${esc(n.n)}</a>` : `<b>${esc(n.n)}</b>`)).join('')}</div>
+      <span class="sub">${fmt(cur.s)} · ${cur.f.toLocaleString()} files</span>
+      <button class="copy" id="cp">Copy path</button>
+    </div>
+    <div class="folder-grid">
+      <div class="treemap" id="tm"></div>
+      <div class="list" id="ls"></div>
+    </div>
+    <p class="note">Click a folder to open it. Folder sizes include everything inside; the folder tree is kept ${D.meta.depth} levels deep.
+      Hard-linked system files (for example in <code>C:\\Windows\\WinSxS</code>) can be counted more than once, so Windows' own numbers may be a little lower.</p>`;
+
+  if ($('#drv')) $('#drv').onchange = e => { treeIdx = +e.target.value; trail = []; render(); };
+  body.querySelectorAll('[data-up]').forEach(a => a.onclick = () => { trail = trail.slice(0, +a.dataset.up + 1); render(); });
+  $('#cp').onclick = () => copy(pathOf(trail));
+
+  const drill = it => it.node && it.node.c && it.node.c.length;
+  const open = it => { if (drill(it)) { trail.push(it.node); render(); } };
+
+  const tm = $('#tm');
+  const W = tm.clientWidth, H = tm.clientHeight;
+  squarify(items, 0, 0, W, H).forEach(r => {
+    const d = document.createElement('div');
+    d.className = 'tm' + (drill(r) ? ' drill' : '');
+    Object.assign(d.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', background: r.color });
+    d.title = `${r.label} — ${fmt(r.v)}`;
+    if (r.w > 60 && r.h > 30) d.innerHTML = `${esc(r.label)}<small>${fmt(r.v)}</small>`;
+    d.onclick = () => open(r);
+    tm.appendChild(d);
+  });
+  if (!items.length) tm.innerHTML = '<div class="empty">Empty folder</div>';
+
+  const max = items.length ? items[0].v : 1;
+  const ls = $('#ls');
+  ls.innerHTML = items.map((it, i) => `
+    <div class="row ${drill(it) ? 'drill' : ''}" data-i="${i}">
+      <span class="nm">${drill(it) ? '📁 ' : ''}${esc(it.label)}</span><span class="sz">${fmt(it.v)}</span>
+      <div class="mini"><span style="width:${it.v / max * 100}%;background:${it.color}"></span></div>
+    </div>`).join('') || '<div class="empty">Nothing here</div>';
+  ls.querySelectorAll('.row').forEach(r => r.onclick = () => open(items[+r.dataset.i]));
+}
+
+// ---------- apps ----------
+function renderApps() {
+  const body = $('#body');
+  body.innerHTML = `
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search apps or publishers" value="${esc(appQ)}">
+      <span class="sub" id="cnt"></span>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr>
+        <th data-k="n">App</th><th data-k="pub">Publisher</th><th data-k="dt">Installed</th>
+        <th data-k="s" class="num">Size</th><th></th>
+      </tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="note"><b>measured</b> = actual size of the install folder from this scan. <b>reported</b> = the size the installer told Windows (often out of date).
+      Microsoft Store apps live in a protected folder and are not listed here — see Settings › Apps › Installed apps for those.</p>`;
+  const draw = () => {
+    const q = appQ.toLowerCase();
+    const list = D.apps.filter(a => !q || a.n.toLowerCase().includes(q) || a.pub.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const x = a[appSort.k], y = b[appSort.k];
+        return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * appSort.dir;
+      });
+    const max = Math.max(1, ...D.apps.map(a => a.s));
+    $('#cnt').textContent = `${list.length} apps · ${fmt(list.reduce((a, b) => a + b.s, 0))}`;
+    $('#tb').innerHTML = list.map(a => {
+      const dt = /^\d{8}$/.test(a.dt) ? `${a.dt.slice(0, 4)}-${a.dt.slice(4, 6)}-${a.dt.slice(6)}` : '';
+      return `<tr>
+        <td>${esc(a.n)}${a.v ? ` <span class="sub">${esc(a.v)}</span>` : ''}${a.loc ? `<div class="path">${esc(a.loc)}</div>` : ''}</td>
+        <td>${esc(a.pub)}</td><td class="sub">${dt}</td>
+        <td class="num">${a.s ? fmt(a.s) : '—'}<div class="mini" style="width:120px;margin-left:auto;margin-top:4px"><span style="width:${a.s / max * 100}%"></span></div></td>
+        <td><span class="badge">${a.src}</span></td></tr>`;
+    }).join('');
+    body.querySelectorAll('th[data-k]').forEach(th => th.textContent = th.textContent.replace(/ [▲▼]$/, '') + (th.dataset.k === appSort.k ? (appSort.dir < 0 ? ' ▼' : ' ▲') : ''));
+  };
+  $('#q').oninput = e => { appQ = e.target.value; draw(); };
+  body.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    appSort = { k, dir: appSort.k === k ? -appSort.dir : (k === 's' || k === 'dt' ? -1 : 1) };
+    draw();
+  });
+  draw();
+}
+
+// ---------- large files ----------
+function renderBig() {
+  const body = $('#body');
+  const cats = [...new Set(D.big.map(f => catOf(f.p)))];
+  body.innerHTML = `
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search file paths" value="${esc(bigQ)}">
+      <select id="cat"><option value="">All types</option>${cats.map(c => `<option value="${c}" ${c === bigCat ? 'selected' : ''}>${CAT_NAME[c]}</option>`).join('')}</select>
+      <span class="sub" id="cnt"></span>
+    </div>
+    <div class="tbl"><table><thead><tr><th>File</th><th>Type</th><th class="num">Size</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="note">Files of ${D.meta.minBigMB} MB or more, largest first. System files like <code>pagefile.sys</code> and <code>hiberfil.sys</code> are managed by Windows — don't delete them directly.</p>`;
+  const draw = () => {
+    const q = bigQ.toLowerCase();
+    const list = D.big.filter(f => (!q || f.p.toLowerCase().includes(q)) && (!bigCat || catOf(f.p) === bigCat));
+    $('#cnt').textContent = `${list.length} files · ${fmt(list.reduce((a, b) => a + b.s, 0))}`;
+    $('#tb').innerHTML = list.map((f, i) => {
+      const k = catOf(f.p), cut = f.p.lastIndexOf('\\');
+      return `<tr><td>${esc(f.p.slice(cut + 1))}<div class="path">${esc(f.p.slice(0, cut))}</div></td>
+        <td><span class="badge" style="border-color:var(--c-${k})">${CAT_NAME[k]}</span></td>
+        <td class="num">${fmt(f.s)}</td><td><button class="copy" data-p="${i}">Copy path</button></td></tr>`;
+    }).join('') || '<tr><td colspan="4" class="empty">No matching files</td></tr>';
+    $('#tb').querySelectorAll('[data-p]').forEach(b => b.onclick = () => copy(list[+b.dataset.p].p));
+  };
+  $('#q').oninput = e => { bigQ = e.target.value; draw(); };
+  $('#cat').onchange = e => { bigCat = e.target.value; draw(); };
+  draw();
+}
+
+// ---------- file types ----------
+function renderTypes() {
+  const list = [...D.ext].sort((a, b) => b.s - a.s).slice(0, 150);
+  const max = list.length ? list[0].s : 1;
+  $('#body').innerHTML = `<div class="tbl"><table>
+    <thead><tr><th>Extension</th><th>Category</th><th class="num">Files</th><th class="num">Size</th></tr></thead>
+    <tbody>${list.map(x => {
+      const k = EXT_CAT[x.e] || 'other';
+      return `<tr><td><code>${esc(x.e)}</code></td><td><span class="badge" style="border-color:var(--c-${k})">${CAT_NAME[k]}</span></td>
+        <td class="num">${x.f.toLocaleString()}</td>
+        <td class="num">${fmt(x.s)}<div class="mini" style="width:120px;margin-left:auto;margin-top:4px"><span style="width:${x.s / max * 100}%;background:var(--c-${k})"></span></div></td></tr>`;
+    }).join('')}</tbody></table></div>
+    <p class="note">Top 150 file extensions by total size across the scanned drives.</p>`;
+}
+
+render();
+let rt;
+window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => tab === 'folders' && render(), 150); });
+</script>
+</body>
+</html>
