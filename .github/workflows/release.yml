@@ -1,0 +1,42 @@
+# Builds DiskPeek.exe and publishes it as a GitHub Release when a version tag is pushed:
+#   git tag v1.0.0
+#   git push origin v1.0.0
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: .\build.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v')
+
+      - name: Smoke test
+        run: |
+          .\dist\DiskPeek.exe -Path src -NoOpen -Out "$env:RUNNER_TEMP\report.html"
+          if ($LASTEXITCODE -ne 0) { throw "DiskPeek.exe failed (exit code $LASTEXITCODE)." }
+          $html = [IO.File]::ReadAllText("$env:RUNNER_TEMP\report.html")
+          if (-not $html.Contains('window.STORAGE_DATA = {') -or -not $html.Contains('"e":".cs"')) { throw 'The report has no scan data.' }
+
+      - name: Checksum
+        run: |
+          $hash = (Get-FileHash dist\DiskPeek.exe -Algorithm SHA256).Hash.ToLower()
+          [IO.File]::WriteAllText("$PWD\dist\DiskPeek.exe.sha256", "$hash  DiskPeek.exe`n")
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME dist\DiskPeek.exe dist\DiskPeek.exe.sha256 --verify-tag --generate-notes --title "Windows Disk Peek $env:GITHUB_REF_NAME"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the release.' }
