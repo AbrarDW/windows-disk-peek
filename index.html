@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Storage Viewer</title>
+<title>Windows Disk Peek</title>
 <style>
 :root {
   --bg: #f5f5f7; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #e3e3e8;
@@ -79,7 +79,7 @@ code { background: var(--track); padding: 1px 5px; border-radius: 4px; font-size
 <body>
 <div class="wrap">
   <header>
-    <h1>Storage</h1>
+    <h1>Windows Disk Peek</h1>
     <span class="sub" id="meta"></span>
   </header>
   <div id="app"></div>
@@ -163,13 +163,13 @@ let bigQ = '', bigCat = '';
 
 function render() {
   if (!D) {
-    $('#app').innerHTML = `<div class="panel empty">No scan data yet. Double-click <code>StorageViewer.cmd</code> in this folder to scan your drives.</div>`;
+    $('#app').innerHTML = `<div class="panel empty">No scan data yet. Double-click <code>DiskPeek.cmd</code> in this folder to scan your drives.</div>`;
     return;
   }
   const m = D.meta;
   $('#meta').textContent = `${m.computer} · scanned ${new Date(m.scannedAt).toLocaleString()} · took ${m.seconds}s` +
     (m.denied ? ` · ${m.denied.toLocaleString()} folders skipped (no permission)` : '') +
-    ' · run StorageViewer.cmd again to rescan';
+    ' · run DiskPeek.cmd again to rescan';
   $('#app').innerHTML = `
     <div class="panel">${drivesHtml()}</div>
     <div class="tabs">

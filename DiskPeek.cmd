@@ -1,9 +1,9 @@
 @echo off
-rem Storage Viewer - double-click to scan your drives and open the report.
+rem Windows Disk Peek - double-click to scan your drives and open the report.
 rem Runs scan.ps1 with execution policy bypassed for this one process only.
-title Storage Viewer
+title Windows Disk Peek
 echo.
-echo  Storage Viewer
+echo  Windows Disk Peek
 echo  Scanning your drives. This usually takes 1-3 minutes...
 echo  Tip: right-click this file and choose "Run as administrator" to include protected folders.
 echo.

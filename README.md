@@ -1,4 +1,4 @@
-# Storage Viewer for Windows
+# Windows Disk Peek
 
 See what's filling up your drives, like the storage page in macOS, in a page that opens in your browser.
 
@@ -12,20 +12,20 @@ Everything runs on your PC. Nothing is uploaded, and there's nothing to install.
 
 ## How to use it
 
-1. Download this repository: **Code → Download ZIP**, then extract it anywhere.
-2. Double-click **`StorageViewer.cmd`**.
+1. [Download the ZIP](https://github.com/AbrarDW/windows-disk-peek/archive/refs/heads/master.zip), then extract it anywhere.
+2. Double-click **`DiskPeek.cmd`**.
 3. Wait 1–3 minutes while it scans. The report then opens in your browser.
 
-Run `StorageViewer.cmd` again whenever you want fresh numbers. To view the last scan without rescanning, open `index.html`.
+Run `DiskPeek.cmd` again whenever you want fresh numbers. To view the last scan without rescanning, open `index.html`.
 
 > **Windows protected your PC?** Windows shows this warning for scripts downloaded from the internet. Click **More info → Run anyway**. You can read [`scan.ps1`](scan.ps1) first; it only reads file sizes and the list of installed programs.
 
-**Include protected folders:** right-click `StorageViewer.cmd` and choose **Run as administrator**. Without admin rights, a few system folders are skipped, and the report shows how many.
+**Include protected folders:** right-click `DiskPeek.cmd` and choose **Run as administrator**. Without admin rights, a few system folders are skipped, and the report shows how many.
 
 ## Requirements
 
 - Windows 10 or 11
-- Windows PowerShell 5.1, which comes with Windows (PowerShell 7 also works)
+- Windows PowerShell 5.1, which comes with Windows
 - Any modern browser
 
 ## Options

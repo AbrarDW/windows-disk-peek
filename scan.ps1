@@ -2,7 +2,7 @@
 .SYNOPSIS
   Scans drives and installed apps, then writes data.js for index.html.
 .DESCRIPTION
-  Most people should just double-click StorageViewer.cmd instead.
+  Most people should just double-click DiskPeek.cmd instead.
   Nothing leaves your computer: results are written to data.js next to this script.
 .EXAMPLE
   .\scan.ps1                      # all fixed drives
