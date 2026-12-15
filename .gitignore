@@ -1,2 +1,5 @@
 # Scan results contain your own file and folder names
 data.js
+
+# Build output
+dist/

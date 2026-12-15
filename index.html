@@ -163,13 +163,13 @@ let bigQ = '', bigCat = '';
 
 function render() {
   if (!D) {
-    $('#app').innerHTML = `<div class="panel empty">No scan data yet. Double-click <code>DiskPeek.cmd</code> in this folder to scan your drives.</div>`;
+    $('#app').innerHTML = `<div class="panel empty">No scan data yet. Run <code>DiskPeek.exe</code> to scan your drives and open the report.</div>`;
     return;
   }
   const m = D.meta;
   $('#meta').textContent = `${m.computer} · scanned ${new Date(m.scannedAt).toLocaleString()} · took ${m.seconds}s` +
     (m.denied ? ` · ${m.denied.toLocaleString()} folders skipped (no permission)` : '') +
-    ' · run DiskPeek.cmd again to rescan';
+    ' · run DiskPeek.exe again to rescan';
   $('#app').innerHTML = `
     <div class="panel">${drivesHtml()}</div>
     <div class="tabs">
