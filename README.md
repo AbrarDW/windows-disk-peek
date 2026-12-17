@@ -2,6 +2,11 @@
 
 See what's filling up your drives, like the storage page in macOS, in a page that opens in your browser.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/folders-dark.png">
+  <img src="docs/screenshots/folders-light.png" alt="The report: used space on each drive, a colored bar of file kinds, and a map of the biggest folders">
+</picture>
+
 - **Drives:** used and free space on every drive, plus a colored bar showing what kinds of files use the space (games, videos, archives, apps and more).
 - **Folders:** a clickable map of your folders. Bigger boxes mean bigger folders, and you click one to open it.
 - **Apps:** installed programs sorted by how much space they really use.
@@ -9,6 +14,24 @@ See what's filling up your drives, like the storage page in macOS, in a page tha
 - **File types:** total space used by each file extension.
 
 Everything runs on your PC. Nothing is uploaded, and there's nothing to install.
+
+## Screenshots
+
+**Apps**, sorted by the space they really use:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/apps-dark.png">
+  <img src="docs/screenshots/apps-light.png" alt="The Apps tab, listing installed programs with publisher, install date and size">
+</picture>
+
+**Large files**, with search and a type filter:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/large-files-dark.png">
+  <img src="docs/screenshots/large-files-light.png" alt="The Large files tab, listing the biggest files with type, size and a copy-path button">
+</picture>
+
+The report follows your light or dark theme. These screenshots use made-up sample data.
 
 ## How to use it
 
